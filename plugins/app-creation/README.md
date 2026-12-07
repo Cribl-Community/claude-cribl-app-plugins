@@ -70,6 +70,15 @@ $ /app-implement
   # Implements only the delta (new workflow, updated components, etc).
 ```
 
+### Reviewing a pull request
+
+```
+$ /review-pr https://github.com/<owner>/<repo>/pull/3 [local repo path]
+$ /review-pr owner/repo#12     # uses cwd if it's that repo, otherwise clones to a temp dir
+```
+
+Requires the `gh` CLI, logged in (`gh auth status`). The review runs in a temporary git worktree, so your checkout is never modified. Reports are saved to `~/.claude/pr-reviews/`. The skill only ever *comments* on PRs — it never approves, merges or pushes. Customize the scoring in `skills/review-pr/rubric.md`, the report layout in `report-template.md`, and platform facts (e.g. KV encryption) in `platform-notes.md`.
+
 ### Where files land
 
 ```
@@ -90,6 +99,7 @@ $ /app-implement
 | `app-brief` | 2 | Generate an implementation brief from `APP_DEFINITION.md`. On subsequent runs, intelligently updates the brief based on changes to the definition while preserving elaborations. |
 | `app-validate` | 2 | Validate the brief against quality gates (scope, clarity, completeness) |
 | `app-implement` | 3 | Implement app changes incrementally based on `APP_BRIEF.md`. Compares against prior executions and implements only the delta. |
+| `review-pr` | 4 | Review a GitHub PR on your app and decide whether it is safe to merge. Scores security, performance, consistency, code quality and breaking changes, gives a 0–100 merge confidence score, saves a report and (after you confirm) posts it as a PR comment. |
 
 ## FAQ / Gotchas
 
@@ -118,7 +128,7 @@ It reads your `APP_BRIEF.md`, compares it to the last execution snapshot (in `/e
 Yes. Dry-run shows you exactly what will be implemented without making changes.
 
 **"Can the skills open a PR or commit?"**
-No. You manage git — the skills only produce local files. Run `git add` and `git commit` yourself.
+No. You manage git — the skills only produce local files (`/review-pr` can post a PR comment, but only after you confirm). Run `git add` and `git commit` yourself.
 
 **"Is the workflow iterative?"**
 Yes, completely. Define the problem, generate a brief, validate, implement. Then add a new workflow, update the brief, implement again. The entire system is designed to support iteration.
