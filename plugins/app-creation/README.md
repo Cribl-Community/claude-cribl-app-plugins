@@ -15,6 +15,7 @@ The `app-creation` plugin supports a three-phase workflow for Cribl app developm
 - **Phase 1 — Problem Definition:** Use `/app-questions` to define what problem your app solves, who uses it, and the key workflows it supports. Answers are saved to `APP_DEFINITION.md`. On subsequent runs, `/app-questions` provides an interactive editor to add/edit/delete workflows, data requirements, scope items, and more.
 - **Phase 2 — Brief Generation & Validation:** Use `/app-brief` to generate a comprehensive implementation brief (`APP_BRIEF.md`) from your definition. On subsequent runs, `/app-brief` intelligently detects changes to `APP_DEFINITION.md` and updates the brief incrementally, preserving elaborations and implementation details. Use `/app-validate` to validate it against quality gates (scope, clarity, completeness) before implementation.
 - **Phase 3 — Implementation:** Use `/app-implement` to incrementally implement app changes based on your `APP_BRIEF.md`. The skill compares against prior executions and only implements the delta.
+- **Review:** Use `/review-pr` to check whether a pull request on your app is safe to merge. It scores security, performance, consistency, code quality and breaking changes, and gives a 0–100 merge confidence score.
 
 
 ### Before you start
@@ -70,6 +71,24 @@ $ /app-implement
   # Implements only the delta (new workflow, updated components, etc).
 ```
 
+### Reviewing a pull request
+
+```
+$ /review-pr https://github.com/<owner>/<repo>/pull/3 [local repo path]
+$ /review-pr owner/repo#12     # uses cwd if it's that repo, otherwise clones to a temp dir
+$ /review-pr 12                # PR on the current directory's origin repo
+```
+
+What it does:
+
+1. Collects the PR's details and diff, and counts changed lines as code, docs/config, or generated files.
+2. Checks out the PR in a temporary git worktree and learns the repo's conventions (`CLAUDE.md`, `README.md`, `package.json`, similar existing code).
+3. Runs whatever install, typecheck, lint, test, build and `npm audit` steps the repo has, and only counts failures the PR introduced.
+4. Runs five reviewers in parallel (security, performance, consistency, quality, breaking changes), then checks every blocker and major finding against the code itself before it counts.
+5. Scores the PR, writes the report, and asks whether to post it as a new PR comment or update its earlier one.
+
+Requires the `gh` CLI, logged in (`gh auth status`). The review runs in a temporary git worktree, so your checkout is never modified. Reports are saved to `~/.claude/pr-reviews/`. The skill only ever *comments* on PRs — it never approves, merges or pushes. Customize the scoring in `skills/review-pr/rubric.md`, the report layout in `report-template.md`, and platform facts (e.g. KV encryption) in `platform-notes.md`.
+
 ### Where files land
 
 ```
@@ -90,6 +109,7 @@ $ /app-implement
 | `app-brief` | 2 | Generate an implementation brief from `APP_DEFINITION.md`. On subsequent runs, intelligently updates the brief based on changes to the definition while preserving elaborations. |
 | `app-validate` | 2 | Validate the brief against quality gates (scope, clarity, completeness) |
 | `app-implement` | 3 | Implement app changes incrementally based on `APP_BRIEF.md`. Compares against prior executions and implements only the delta. |
+| `review-pr` | Review | Review a GitHub PR on your app and decide whether it is safe to merge. Scores security, performance, consistency, code quality and breaking changes, gives a 0–100 merge confidence score, saves a report and (after you confirm) posts it as a PR comment. |
 
 ## FAQ / Gotchas
 
@@ -118,7 +138,10 @@ It reads your `APP_BRIEF.md`, compares it to the last execution snapshot (in `/e
 Yes. Dry-run shows you exactly what will be implemented without making changes.
 
 **"Can the skills open a PR or commit?"**
-No. You manage git — the skills only produce local files. Run `git add` and `git commit` yourself.
+No. You manage git — the skills only produce local files (`/review-pr` can post a PR comment, but only after you confirm). Run `git add` and `git commit` yourself.
+
+**"Where do `/review-pr` reports go, and does it change my repo?"**
+Reports are saved to `~/.claude/pr-reviews/<repo>-pr-<n>-<date>.md`. The review reads the PR from a temporary worktree, which is removed afterwards, so your branch and working tree are never touched. Findings it could not confirm are marked _(unverified)_ and don't lower the score. Bugs that already existed on the base branch are listed separately and aren't scored.
 
 **"Is the workflow iterative?"**
 Yes, completely. Define the problem, generate a brief, validate, implement. Then add a new workflow, update the brief, implement again. The entire system is designed to support iteration.
