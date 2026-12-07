@@ -22,7 +22,7 @@ For more details on using `/plugin` and plugin management in Claude Code, see th
 
 | Plugin | Description |
 |--------|-------------|
-| **[app-creation](./plugins/app-creation/README.md)** | Structured workflow for authoring Cribl Apps. Guides you from problem definition through app brief generation and implementation, with validation at each step to ensure your app is well-scoped and ready. |
+| **[app-creation](./plugins/app-creation/README.md)** | Structured workflow for authoring Cribl Apps. Guides you from problem definition through app brief generation and implementation, with validation at each step to ensure your app is well-scoped and ready. Also includes `/review-pr`, which reviews a GitHub pull request on your app and scores whether it is safe to merge. |
 
 ---
 
